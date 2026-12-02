@@ -14,6 +14,7 @@ from game import TicTacToeGame, EMPTY, PLAYER_X, PLAYER_O, WINNING_COMBINATIONS
 
 
 class BinaryTreeNode:
+
     def __init__(
         self,
         move: Optional[Tuple[int, int]] = None,
@@ -44,6 +45,7 @@ class BinaryTreeNode:
 
 
 class GameStateBinaryTree:
+
     def __init__(self, root: Optional[BinaryTreeNode] = None) -> None:
         self.root: Optional[BinaryTreeNode] = root
         self.node_count: int = 1 if root is not None else 0
@@ -129,6 +131,7 @@ class GameStateBinaryTree:
 
 
 class BacktrackingAIOpponent:
+
     DIFFICULTY_LEVELS: Tuple[str, ...] = ("easy", "medium", "hard")
 
     def __init__(
@@ -260,9 +263,14 @@ class BacktrackingAIOpponent:
         self, game_or_board: Union[TicTacToeGame, List[List[str]]]
     ) -> Optional[Tuple[int, int]]:
         start_time = time.perf_counter()
+        self.reset()
 
         if isinstance(game_or_board, list):
-            working_game = TicTacToeGame(starting_player=self._ai_symbol)
+            working_game = TicTacToeGame(
+                starting_player=self._ai_symbol,
+                human_symbol=self._human_symbol,
+                ai_symbol=self._ai_symbol,
+            )
             working_game.board = [row[:] for row in game_or_board]
             working_game.winner = working_game.check_winner()
             working_game.game_over = (
@@ -272,10 +280,12 @@ class BacktrackingAIOpponent:
             working_game = game_or_board.clone()
 
         if working_game.is_game_over():
+            self.last_decision_time_ms = (time.perf_counter() - start_time) * 1000.0
             return None
 
         available_moves = working_game.get_available_moves()
         if not available_moves:
+            self.last_decision_time_ms = (time.perf_counter() - start_time) * 1000.0
             return None
 
         root_node = BinaryTreeNode(
@@ -394,9 +404,9 @@ class BacktrackingAIOpponent:
         for line in WINNING_COMBINATIONS:
             cells = [game.board[r][c] for r, c in line]
             if cells.count(self._ai_symbol) == 2 and cells.count(EMPTY) == 1:
-                ai_threats = 1
+                ai_threats += 1
             if cells.count(self._human_symbol) == 2 and cells.count(EMPTY) == 1:
-                human_threats = 1
+                human_threats += 1
 
         raw = center_val + 2 * ai_threats - 2 * human_threats
         return max(-4, min(4, raw))

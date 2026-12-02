@@ -28,6 +28,7 @@ WINNING_COMBINATIONS: Tuple[Tuple[Position, ...], ...] = (
 
 
 class ScoreBoard(dict):
+
     def __missing__(self, key: str) -> int:
         if isinstance(key, str) and key.strip().lower() in (
             "",
@@ -43,6 +44,7 @@ class ScoreBoard(dict):
 
 
 class TicTacToeGame:
+
     def __init__(
         self,
         starting_player: Optional[str] = None,
@@ -118,6 +120,13 @@ class TicTacToeGame:
             target_board = self.board
             r, c = row_or_board, col_or_row
 
+        if (
+            isinstance(r, bool)
+            or isinstance(c, bool)
+            or not isinstance(r, int)
+            or not isinstance(c, int)
+        ):
+            return False
         if not (0 <= r < 3 and 0 <= c < 3):
             return False
         return target_board[r][c] == EMPTY
@@ -152,10 +161,18 @@ class TicTacToeGame:
         return True
 
     def undo_move(self, row: int, col: int) -> None:
+        if (
+            isinstance(row, bool)
+            or isinstance(col, bool)
+            or not isinstance(row, int)
+            or not isinstance(col, int)
+        ):
+            return
         if not (0 <= row < 3 and 0 <= col < 3):
             return
+
         previous_piece = self.board[row][col]
-        if previous_piece == EMPTY:
+        if previous_piece not in (PLAYER_X, PLAYER_O):
             return
 
         self.board[row][col] = EMPTY
@@ -172,8 +189,7 @@ class TicTacToeGame:
         self.winner = None
         self.winning_line = None
         self.game_over = False
-        if previous_piece in (PLAYER_X, PLAYER_O):
-            self.current_turn = previous_piece
+        self.current_turn = previous_piece
 
     def get_available_moves(
         self, board: Optional[Board] = None

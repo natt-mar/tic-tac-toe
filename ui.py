@@ -14,6 +14,7 @@ from opponent import BacktrackingAIOpponent
 
 
 class TicTacToeUI:
+
     WIDTH: int = 520
     HEIGHT: int = 660
 
@@ -31,6 +32,15 @@ class TicTacToeUI:
     BTN_BG: Tuple[int, int, int] = (40, 46, 56)
     BTN_HOVER: Tuple[int, int, int] = (54, 62, 75)
     BTN_BORDER: Tuple[int, int, int] = (78, 88, 104)
+
+    FONT_CANDIDATES: Tuple[str, ...] = (
+        "segoeui",
+        "arial",
+        "dejavusans",
+        "liberationsans",
+        "helvetica",
+        "sans",
+    )
 
     def __init__(self) -> None:
         pygame.init()
@@ -70,11 +80,11 @@ class TicTacToeUI:
         )
 
     def _load_font(self, size: int, bold: bool = False) -> pygame.font.Font:
-        matched = pygame.font.match_font(
-            ["segoeui", "arial", "helvetica", "dejavusans", "liberationsans"],
-            bold=bold,
-        )
-        return pygame.font.Font(matched, size)
+        for family in self.FONT_CANDIDATES:
+            matched_path = pygame.font.match_font(family, bold=bold)
+            if matched_path:
+                return pygame.font.Font(matched_path, size)
+        return pygame.font.Font(None, size)
 
     def render(
         self,
