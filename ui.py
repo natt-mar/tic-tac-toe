@@ -1,33 +1,16 @@
 """
-Team Number: 01
+Team Number: Team 01
 Game Name: Tic-Tac-Toe
-Student Name: Natalie Mariño Figueroa
+Student Names: Natalie Mariño Figueroa
 Module: ui.py
 """
 
 from __future__ import annotations
-from typing import Optional, Sequence, Tuple
+from typing import Optional, Tuple
 import pygame
 
-from game import TicTacToeGame, PLAYER_X, PLAYER_O, Position
+from game import TicTacToeGame, EMPTY, PLAYER_X, PLAYER_O, Position
 from opponent import BacktrackingAIOpponent
-
-
-def _load_font(
-    size: int,
-    bold: bool = False,
-    candidates: Sequence[str] = (
-        "segoeui",
-        "arial",
-        "helvetica",
-        "dejavusans",
-        "liberation sans",
-    ),
-) -> pygame.font.Font:
-    matched = pygame.font.match_font(list(candidates), bold=bold)
-    if matched is not None:
-        return pygame.font.Font(matched, size)
-    return pygame.font.SysFont(None, size, bold=bold)
 
 
 class TicTacToeUI:
@@ -51,16 +34,16 @@ class TicTacToeUI:
 
     def __init__(self) -> None:
         pygame.init()
-        pygame.display.set_caption("Tic-Tac-Toe")
+        pygame.display.set_caption("Tic-Tac-Toe AI")
         self.screen: pygame.Surface = pygame.display.set_mode(
             (self.WIDTH, self.HEIGHT)
         )
         self.clock: pygame.time.Clock = pygame.time.Clock()
 
-        self.font_title = _load_font(32, bold=True)
-        self.font_score = _load_font(19, bold=True)
-        self.font_status = _load_font(24, bold=True)
-        self.font_button = _load_font(15, bold=True)
+        self.font_title = self._load_font(32, bold=True)
+        self.font_score = self._load_font(19, bold=True)
+        self.font_status = self._load_font(24, bold=True)
+        self.font_button = self._load_font(15, bold=True)
 
         self.score_rect = pygame.Rect(55, 76, self.WIDTH - 110, 48)
         self.board_size: int = 360
@@ -85,6 +68,13 @@ class TicTacToeUI:
         self.difficulty_rect = pygame.Rect(
             start_x + (btn_width + gap) * 2, btn_y, btn_width, btn_height
         )
+
+    def _load_font(self, size: int, bold: bool = False) -> pygame.font.Font:
+        matched = pygame.font.match_font(
+            ["segoeui", "arial", "helvetica", "dejavusans", "liberationsans"],
+            bold=bold,
+        )
+        return pygame.font.Font(matched, size)
 
     def render(
         self,
@@ -122,7 +112,7 @@ class TicTacToeUI:
 
         human_text = f"Human ({game.human_symbol}): {game.scores[game.human_symbol]}"
         draws_text = f"Draws: {game.scores['Draws']}"
-        ai_text = f"CPU ({game.ai_symbol}): {game.scores[game.ai_symbol]}"
+        ai_text = f"AI ({game.ai_symbol}): {game.scores[game.ai_symbol]}"
 
         human_surf = self.font_score.render(human_text, True, human_color)
         draws_surf = self.font_score.render(draws_text, True, self.TEXT_MUTED)
@@ -165,7 +155,7 @@ class TicTacToeUI:
 
         if can_interact and hovered_cell is not None:
             hr, hc = hovered_cell
-            if game.board[hr][hc] == " ":
+            if game.board[hr][hc] == EMPTY:
                 cell_rect = pygame.Rect(
                     self.board_rect.left + hc * self.cell_size + 8,
                     self.board_rect.top + hr * self.cell_size + 8,
@@ -244,13 +234,13 @@ class TicTacToeUI:
                 message = "You Win!"
                 color = self.COLOR_X if game.human_symbol == PLAYER_X else self.COLOR_O
             elif game.winner == game.ai_symbol:
-                message = "CPU Wins!"
+                message = "AI Wins!"
                 color = self.COLOR_X if game.ai_symbol == PLAYER_X else self.COLOR_O
             else:
                 message = "Match Ended in a Draw!"
                 color = self.TEXT_PRIMARY
         elif ai_thinking or game.current_turn == game.ai_symbol:
-            message = f"CPU Turn ({game.ai_symbol})..."
+            message = f"AI Thinking ({game.ai_symbol})..."
             color = self.TEXT_MUTED
         else:
             message = f"Your Turn ({game.human_symbol})"
@@ -266,7 +256,7 @@ class TicTacToeUI:
         for rect, label in (
             (self.new_round_rect, "New Round (R)"),
             (self.switch_sides_rect, "Switch X / O"),
-            (self.difficulty_rect, f"Level: {difficulty_label}"),
+            (self.difficulty_rect, f"AI: {difficulty_label}"),
         ):
             is_hovered = rect.collidepoint(mouse_pos)
             bg = self.BTN_HOVER if is_hovered else self.BTN_BG

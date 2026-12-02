@@ -1,7 +1,7 @@
 """
-Team Number: 01
+Team Number: Team 01
 Game Name: Tic-Tac-Toe
-Student Name: Natalie Mariño Figueroa
+Student Names: Natalie Mariño Figueroa
 Module: main.py
 """
 
@@ -14,7 +14,7 @@ from game import TicTacToeGame, PLAYER_X, PLAYER_O
 from opponent import BacktrackingAIOpponent
 from ui import TicTacToeUI
 
-RESPONSE_DELAY_MS: int = 250
+AI_RESPONSE_DELAY_MS: int = 250
 
 
 def main() -> None:
@@ -35,7 +35,7 @@ def main() -> None:
     def schedule_ai_if_needed() -> None:
         nonlocal ai_execute_at_ms
         if not game.game_over and game.current_turn == game.ai_symbol:
-            ai_execute_at_ms = pygame.time.get_ticks() + RESPONSE_DELAY_MS
+            ai_execute_at_ms = pygame.time.get_ticks() + AI_RESPONSE_DELAY_MS
         else:
             ai_execute_at_ms = None
 

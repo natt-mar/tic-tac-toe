@@ -1,7 +1,7 @@
 """
-Team Number: 01
+Team Number: Team 01
 Game Name: Tic-Tac-Toe
-Student Name: Natalie Mariño Figueroa
+Student Names: Natalie Mariño Figueroa
 Module: opponent.py
 """
 
@@ -289,6 +289,8 @@ class BacktrackingAIOpponent:
         self.backtracks = 0
 
         use_pruning = self.max_depth >= 2
+        best_score: int = -1000
+        best_move: Optional[Tuple[int, int]] = None
         alpha: int = -1000
         beta: int = 1000
 
@@ -321,20 +323,29 @@ class BacktrackingAIOpponent:
             working_game.undo_move(row, col)
             self.backtracks += 1
 
+            if score > best_score:
+                best_score = score
+                best_move = (row, col)
+
             if use_pruning:
-                alpha = max(alpha, score - 1)
+                alpha = max(alpha, best_score - 1)
 
         evaluated_moves.sort(key=lambda item: item[0], reverse=True)
-        best_score, best_move = self._select_move_by_difficulty(evaluated_moves)
+        selected_score, chosen_move = self._select_move_by_difficulty(
+            evaluated_moves, fallback_move=best_move, fallback_score=best_score
+        )
 
-        root_node.score = best_score
-        self.last_score = best_score
-        self.last_move = best_move
+        root_node.score = selected_score
+        self.last_score = selected_score
+        self.last_move = chosen_move
         self.last_decision_time_ms = (time.perf_counter() - start_time) * 1000.0
-        return best_move
+        return chosen_move
 
     def _select_move_by_difficulty(
-        self, evaluated_moves: List[Tuple[int, Tuple[int, int]]]
+        self,
+        evaluated_moves: List[Tuple[int, Tuple[int, int]]],
+        fallback_move: Optional[Tuple[int, int]],
+        fallback_score: int,
     ) -> Tuple[int, Tuple[int, int]]:
         top_score = evaluated_moves[0][0]
         best_candidates = [m for m in evaluated_moves if m[0] == top_score]
@@ -350,6 +361,8 @@ class BacktrackingAIOpponent:
 
         if random.random() < 0.45:
             return random.choice(best_candidates)
+        if fallback_move is not None and random.random() < 0.25:
+            return (fallback_score, fallback_move)
         return random.choice(evaluated_moves)
 
     choose_move = choose_best_move
@@ -368,24 +381,25 @@ class BacktrackingAIOpponent:
         return None
 
     def _evaluate_heuristic(self, game: TicTacToeGame) -> int:
-        board = game.board
-        score = 0
-        if board[1][1] == self._ai_symbol:
-            score += 1
-        elif board[1][1] == self._human_symbol:
-            score -= 1
+        center_piece = game.board[1][1]
+        if center_piece == self._ai_symbol:
+            center_val = 1
+        elif center_piece == self._human_symbol:
+            center_val = -1
+        else:
+            center_val = 0
 
+        ai_threats = 0
+        human_threats = 0
         for line in WINNING_COMBINATIONS:
-            cells = [board[r][c] for r, c in line]
-            ai_count = cells.count(self._ai_symbol)
-            human_count = cells.count(self._human_symbol)
-            empty_count = cells.count(EMPTY)
-            if ai_count == 2 and empty_count == 1:
-                score += 2
-            elif human_count == 2 and empty_count == 1:
-                score -= 2
+            cells = [game.board[r][c] for r, c in line]
+            if cells.count(self._ai_symbol) == 2 and cells.count(EMPTY) == 1:
+                ai_threats = 1
+            if cells.count(self._human_symbol) == 2 and cells.count(EMPTY) == 1:
+                human_threats = 1
 
-        return max(-4, min(4, score))
+        raw = center_val + 2 * ai_threats - 2 * human_threats
+        return max(-4, min(4, raw))
 
     def _minimax(
         self,
@@ -395,7 +409,7 @@ class BacktrackingAIOpponent:
         parent_node: BinaryTreeNode,
         alpha: int = -1000,
         beta: int = 1000,
-        use_pruning: bool = True,
+        use_pruning: bool = False,
     ) -> int:
         if depth > self.max_depth_reached:
             self.max_depth_reached = depth

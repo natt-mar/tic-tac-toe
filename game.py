@@ -1,7 +1,7 @@
 """
-Team Number: 01
+Team Number: Team 01
 Game Name: Tic-Tac-Toe
-Student Name: Natalie Mariño Figueroa
+Student Names: Natalie Mariño Figueroa
 Module: game.py
 """
 
@@ -62,10 +62,11 @@ class TicTacToeGame:
         self.winner: Optional[str] = None
         self.winning_line: Optional[Tuple[Position, Position]] = None
         self.game_over: bool = False
-        self._last_score_key: Optional[str] = None
         self.scores: Dict[str, int] = ScoreBoard(
             {PLAYER_X: 0, PLAYER_O: 0, "Draws": 0}
         )
+        self._score_history: List[Optional[str]] = []
+        self._last_score_key: Optional[str] = None
 
     @property
     def current_player(self) -> str:
@@ -83,6 +84,7 @@ class TicTacToeGame:
         self.winner = None
         self.winning_line = None
         self.game_over = False
+        self._score_history.clear()
         self._last_score_key = None
 
     reset_board = reset
@@ -91,6 +93,7 @@ class TicTacToeGame:
 
     def reset_scores(self) -> None:
         self.scores = ScoreBoard({PLAYER_X: 0, PLAYER_O: 0, "Draws": 0})
+        self._score_history.clear()
         self._last_score_key = None
 
     def switch_sides(self, starting_player: str = PLAYER_O) -> None:
@@ -124,37 +127,53 @@ class TicTacToeGame:
             return False
 
         active_player = player if player is not None else self.current_turn
+        if active_player not in (PLAYER_X, PLAYER_O):
+            return False
+
         self.board[row][col] = active_player
-        self._last_score_key = None
 
         self.winner = self.check_winner()
+        score_key: Optional[str] = None
         if self.winner is not None:
             self.game_over = True
             self.scores[self.winner] = self.scores.get(self.winner, 0) + 1
-            self._last_score_key = self.winner
+            score_key = self.winner
         elif self.is_board_full():
             self.game_over = True
             self.scores["Draws"] = self.scores.get("Draws", 0) + 1
-            self._last_score_key = "Draws"
+            score_key = "Draws"
         else:
             self.current_turn = (
                 PLAYER_O if active_player == PLAYER_X else PLAYER_X
             )
+
+        self._score_history.append(score_key)
+        self._last_score_key = score_key
         return True
 
     def undo_move(self, row: int, col: int) -> None:
-        if 0 <= row < 3 and 0 <= col < 3:
-            previous_piece = self.board[row][col]
-            self.board[row][col] = EMPTY
-            if self._last_score_key is not None:
-                current_val = self.scores.get(self._last_score_key, 0)
-                self.scores[self._last_score_key] = max(0, current_val - 1)
-                self._last_score_key = None
-            self.winner = None
-            self.winning_line = None
-            self.game_over = False
-            if previous_piece in (PLAYER_X, PLAYER_O):
-                self.current_turn = previous_piece
+        if not (0 <= row < 3 and 0 <= col < 3):
+            return
+        previous_piece = self.board[row][col]
+        if previous_piece == EMPTY:
+            return
+
+        self.board[row][col] = EMPTY
+
+        if self._score_history:
+            recorded_key = self._score_history.pop()
+            if recorded_key is not None:
+                current_val = self.scores.get(recorded_key, 0)
+                self.scores[recorded_key] = max(0, current_val - 1)
+            self._last_score_key = (
+                self._score_history[-1] if self._score_history else None
+            )
+
+        self.winner = None
+        self.winning_line = None
+        self.game_over = False
+        if previous_piece in (PLAYER_X, PLAYER_O):
+            self.current_turn = previous_piece
 
     def get_available_moves(
         self, board: Optional[Board] = None
@@ -219,6 +238,7 @@ class TicTacToeGame:
         copy_game.winner = self.winner
         copy_game.winning_line = self.winning_line
         copy_game.game_over = self.game_over
-        copy_game._last_score_key = self._last_score_key
         copy_game.scores = ScoreBoard(self.scores)
+        copy_game._score_history = list(self._score_history)
+        copy_game._last_score_key = self._last_score_key
         return copy_game

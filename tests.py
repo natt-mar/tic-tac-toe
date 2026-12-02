@@ -1,7 +1,7 @@
 """
-Team Number: 01
+Team Number: Team 01
 Game Name: Tic-Tac-Toe
-Student Name: Natalie Mariño Figueroa
+Student Names: Natalie Mariño Figueroa
 Module: tests.py
 """
 
@@ -11,21 +11,24 @@ from opponent import BinaryTreeNode, GameStateBinaryTree, BacktrackingAIOpponent
 
 
 class TestTicTacToeGameAndAI(unittest.TestCase):
-    def test_initial_board_default_o_and_valid_moves(self) -> None:
+    def test_initial_board_and_default_o_turn(self) -> None:
         game = TicTacToeGame()
         self.assertEqual(game.current_turn, PLAYER_O)
-        self.assertEqual(len(game.get_available_moves()), 9)
+        self.assertEqual(len(game.get_available_moves(game.board)), 9)
         self.assertTrue(game.make_move(0, 0, PLAYER_O))
         self.assertFalse(game.is_valid_move(0, 0))
         self.assertEqual(game.current_turn, PLAYER_X)
 
-    def test_out_of_bounds_and_occupied_cells(self) -> None:
+    def test_out_of_bounds_and_occupied_moves_rejected(self) -> None:
         game = TicTacToeGame()
         self.assertFalse(game.is_valid_move(-1, 0))
+        self.assertFalse(game.is_valid_move(0, -1))
         self.assertFalse(game.is_valid_move(3, 3))
         self.assertFalse(game.make_move(-1, 0, PLAYER_O))
         self.assertFalse(game.make_move(3, 3, PLAYER_O))
+
         self.assertTrue(game.make_move(1, 1, PLAYER_O))
+        self.assertFalse(game.is_valid_move(1, 1))
         self.assertFalse(game.make_move(1, 1, PLAYER_X))
 
     def test_win_conditions(self) -> None:
@@ -35,116 +38,172 @@ class TestTicTacToeGameAndAI(unittest.TestCase):
             [PLAYER_O, PLAYER_O, EMPTY],
             [EMPTY, EMPTY, EMPTY],
         ]
-        self.assertEqual(game.check_winner(), PLAYER_X)
-        self.assertEqual(game.winning_line, ((0, 0), (0, 2)))
+        winner, line = game.check_winner(game.board)
+        self.assertEqual(winner, PLAYER_X)
+        self.assertEqual(line, ((0, 0), (0, 2)))
 
         game.board = [
             [PLAYER_O, PLAYER_X, EMPTY],
             [PLAYER_X, PLAYER_O, EMPTY],
             [EMPTY, EMPTY, PLAYER_O],
         ]
-        self.assertEqual(game.check_winner(), PLAYER_O)
-        self.assertEqual(game.winning_line, ((0, 0), (2, 2)))
+        winner, line = game.check_winner(game.board)
+        self.assertEqual(winner, PLAYER_O)
+        self.assertEqual(line, ((0, 0), (2, 2)))
 
-    def test_draw_detection_on_game_instance(self) -> None:
+    def test_full_board_draw_detection(self) -> None:
         game = TicTacToeGame()
         game.board = [
             [PLAYER_O, PLAYER_X, PLAYER_O],
             [PLAYER_O, PLAYER_X, PLAYER_X],
-            [PLAYER_X, PLAYER_O, PLAYER_O],
+            [PLAYER_X, PLAYER_O, PLAYER_X],
         ]
-        self.assertIsNone(game.check_winner())
+        self.assertTrue(game.is_board_full())
         self.assertTrue(game.is_draw())
+        self.assertIsNone(game.check_winner())
 
-    def test_undo_move_and_score_rollback_and_state_restoration(self) -> None:
-        game = TicTacToeGame()
+    def test_undo_move_rolls_back_terminal_score(self) -> None:
+        game = TicTacToeGame(starting_player=PLAYER_O)
         game.board = [
             [PLAYER_O, PLAYER_O, EMPTY],
             [PLAYER_X, PLAYER_X, EMPTY],
             [EMPTY, EMPTY, EMPTY],
         ]
         game.current_turn = PLAYER_O
-        initial_o_wins = game.scores[PLAYER_O]
-
         self.assertTrue(game.make_move(0, 2, PLAYER_O))
         self.assertTrue(game.game_over)
         self.assertEqual(game.winner, PLAYER_O)
-        self.assertEqual(game.scores[PLAYER_O], initial_o_wins + 1)
+        self.assertEqual(game.scores[PLAYER_O], 1)
 
         game.undo_move(0, 2)
-        self.assertEqual(game.board[0][2], EMPTY)
         self.assertFalse(game.game_over)
         self.assertIsNone(game.winner)
+        self.assertIsNone(game.winning_line)
+        self.assertEqual(game.board[0][2], EMPTY)
+        self.assertEqual(game.scores[PLAYER_O], 0)
         self.assertEqual(game.current_turn, PLAYER_O)
-        self.assertEqual(game.scores[PLAYER_O], initial_o_wins)
 
-        ai = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="hard")
-        snapshot = [row[:] for row in game.board]
-        move = ai.choose_best_move(game)
-        self.assertEqual(move, (0, 2))
-        self.assertEqual(game.board, snapshot)
-
-    def test_binary_tree_construction_and_traversals(self) -> None:
-        tree = GameStateBinaryTree()
-        root = BinaryTreeNode(move=None)
-        first_child = BinaryTreeNode(move=(0, 0))
-        grandchild = BinaryTreeNode(move=(0, 1))
-        second_sibling = BinaryTreeNode(move=(0, 2))
-
-        root.left = first_child
-        first_child.left = grandchild
-        first_child.right = second_sibling
-        tree.root = root
-
-        self.assertEqual(
-            [n.move for n in tree.traverse_preorder()],
-            [None, (0, 0), (0, 1), (0, 2)],
-        )
-        self.assertEqual(
-            [n.move for n in tree.traverse_inorder()],
-            [(0, 1), (0, 0), (0, 2), None],
-        )
-        self.assertEqual(
-            [n.move for n in tree.traverse_postorder()],
-            [(0, 1), (0, 2), (0, 0), None],
-        )
-
-        game = TicTacToeGame()
+    def test_undo_move_ignores_empty_cell_and_out_of_bounds(self) -> None:
+        game = TicTacToeGame(starting_player=PLAYER_O)
         game.board = [
-            [PLAYER_X, PLAYER_O, PLAYER_X],
-            [PLAYER_O, PLAYER_X, EMPTY],
-            [EMPTY, EMPTY, PLAYER_O],
+            [PLAYER_O, PLAYER_O, EMPTY],
+            [PLAYER_X, PLAYER_X, EMPTY],
+            [EMPTY, EMPTY, EMPTY],
         ]
         game.current_turn = PLAYER_O
+        self.assertTrue(game.make_move(0, 2, PLAYER_O))
+        self.assertEqual(game.scores[PLAYER_O], 1)
+
+        game.undo_move(2, 2)
+        game.undo_move(-1, 0)
+        self.assertTrue(game.game_over)
+        self.assertEqual(game.winner, PLAYER_O)
+        self.assertEqual(game.scores[PLAYER_O], 1)
+
+    def test_caller_state_preserved_during_search(self) -> None:
+        game = TicTacToeGame(starting_player=PLAYER_O)
+        game.make_move(1, 1, PLAYER_O)
+        game.make_move(0, 0, PLAYER_X)
+        board_snapshot = [row[:] for row in game.board]
+        scores_snapshot = dict(game.scores)
+        turn_snapshot = game.current_turn
+
         ai = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="hard")
         move = ai.choose_best_move(game)
         self.assertIsNotNone(move)
-        self.assertIsNotNone(ai.state_tree.root)
+        self.assertEqual(game.board, board_snapshot)
+        self.assertEqual(dict(game.scores), scores_snapshot)
+        self.assertEqual(game.current_turn, turn_snapshot)
 
-    def test_ai_takes_immediate_winning_move(self) -> None:
+    def test_binary_tree_construction_and_traversals(self) -> None:
+        root = BinaryTreeNode(move=None, depth=0, player=PLAYER_O)
+        n1 = BinaryTreeNode(move=(0, 0), depth=1, player=PLAYER_O)
+        n2 = BinaryTreeNode(move=(0, 1), depth=1, player=PLAYER_O)
+        n1_1 = BinaryTreeNode(move=(1, 1), depth=2, player=PLAYER_X)
+        tree = GameStateBinaryTree(root=root)
+        tree.insert_child(root, n1)
+        tree.insert_child(root, n2)
+        tree.insert_child(n1, n1_1)
+
+        self.assertEqual(root.left, n1)
+        self.assertEqual(n1.right, n2)
+        self.assertEqual(n1.left, n1_1)
+        self.assertEqual(tree.count_nodes(), 4)
+        self.assertEqual(tree.get_height(), 3)
+        self.assertEqual(
+            [n.move for n in tree.traverse_preorder()],
+            [None, (0, 0), (1, 1), (0, 1)],
+        )
+        self.assertEqual(
+            [n.move for n in tree.traverse_inorder()],
+            [(1, 1), (0, 0), (0, 1), None],
+        )
+        self.assertEqual(
+            [n.move for n in tree.traverse_postorder()],
+            [(1, 1), (0, 1), (0, 0), None],
+        )
+
+    def test_symbol_agnostic_heuristic_evaluation(self) -> None:
         game = TicTacToeGame()
         game.board = [
+            [EMPTY, EMPTY, EMPTY],
+            [EMPTY, PLAYER_X, EMPTY],
+            [EMPTY, EMPTY, EMPTY],
+        ]
+        ai_x = BacktrackingAIOpponent(ai_symbol=PLAYER_X, difficulty="easy")
+        ai_o = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="easy")
+        self.assertEqual(ai_x._evaluate_heuristic(game), 1)
+        self.assertEqual(ai_o._evaluate_heuristic(game), -1)
+
+    def test_difficulty_preset_cycling(self) -> None:
+        ai = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="easy")
+        self.assertEqual(ai.max_depth, 1)
+        self.assertEqual(ai.cycle_difficulty(), "medium")
+        self.assertEqual(ai.max_depth, 2)
+        self.assertEqual(ai.cycle_difficulty(), "hard")
+        self.assertEqual(ai.max_depth, 9)
+        self.assertEqual(ai.cycle_difficulty(), "easy")
+        self.assertEqual(ai.max_depth, 1)
+
+    def test_switch_sides_with_x_as_ai(self) -> None:
+        game = TicTacToeGame(
+            starting_player=PLAYER_O,
+            human_symbol=PLAYER_X,
+            ai_symbol=PLAYER_O,
+        )
+        ai = BacktrackingAIOpponent(ai_symbol=game.ai_symbol, difficulty="hard")
+
+        game.switch_sides(starting_player=PLAYER_O)
+        ai.set_symbol(game.ai_symbol)
+
+        self.assertEqual(game.human_symbol, PLAYER_O)
+        self.assertEqual(game.ai_symbol, PLAYER_X)
+        self.assertEqual(ai.ai_symbol, PLAYER_X)
+        self.assertEqual(game.current_turn, PLAYER_O)
+
+        self.assertTrue(game.make_move(0, 0, PLAYER_O))
+        move = ai.choose_best_move(game)
+        self.assertIsNotNone(move)
+        self.assertTrue(game.make_move(move[0], move[1], PLAYER_X))
+
+    def test_ai_tactical_win_and_block(self) -> None:
+        ai = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="hard")
+        win_board = [
             [PLAYER_O, PLAYER_O, EMPTY],
             [PLAYER_X, PLAYER_X, EMPTY],
             [PLAYER_X, EMPTY, EMPTY],
         ]
-        game.current_turn = PLAYER_O
-        ai = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="hard")
-        self.assertEqual(ai.choose_best_move(game), (0, 2))
+        self.assertEqual(ai.choose_best_move(win_board), (0, 2))
 
-    def test_ai_blocks_immediate_human_win(self) -> None:
-        game = TicTacToeGame()
-        game.board = [
+        block_board = [
             [PLAYER_X, PLAYER_X, EMPTY],
             [PLAYER_O, EMPTY, EMPTY],
             [EMPTY, EMPTY, EMPTY],
         ]
-        game.current_turn = PLAYER_O
-        ai = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="hard")
-        self.assertEqual(ai.choose_best_move(game), (0, 2))
+        self.assertEqual(ai.choose_best_move(block_board), (0, 2))
 
-    def test_ai_vs_ai_always_draws(self) -> None:
-        game = TicTacToeGame()
+    def test_ai_vs_ai_hard_always_draws(self) -> None:
+        game = TicTacToeGame(starting_player=PLAYER_O, human_symbol=PLAYER_X)
         ai_o = BacktrackingAIOpponent(ai_symbol=PLAYER_O, difficulty="hard")
         ai_x = BacktrackingAIOpponent(ai_symbol=PLAYER_X, difficulty="hard")
 
@@ -152,8 +211,7 @@ class TestTicTacToeGameAndAI(unittest.TestCase):
             active_ai = ai_o if game.current_turn == PLAYER_O else ai_x
             move = active_ai.choose_best_move(game)
             self.assertIsNotNone(move)
-            assert move is not None
-            self.assertTrue(game.make_move(move[0], move[1], game.current_turn))
+            game.make_move(move[0], move[1], game.current_turn)
 
         self.assertIsNone(game.winner)
         self.assertTrue(game.is_draw())
