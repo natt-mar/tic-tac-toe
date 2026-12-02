@@ -1,22 +1,27 @@
-# Tic-Tac-Toe (Computer Sciences I)
+# Tic-Tac-Toe — Computer Sciences I (Team 01)
 
-Decoupled Python implementation of a 3x3 Tic-Tac-Toe game using a First-Child/Next-Sibling binary state tree, minimax search with backtracking and alpha-beta pruning, and a Pygame graphical interface. Circle (`O`) moves first by default.
+**Author:** Natalie Mariño Figueroa (`nmarinof@udistrital.edu.co`)  
+**Program:** Computer Engineering, Universidad Distrital Francisco José de Caldas
 
-## Project Structure
+## Abstract and Methodology
 
-- `game.py`: `TicTacToeGame` board state ADT, move validation, win/draw checks, score tracking, and reversible `make_move` / `undo_move` operations.
-- `opponent.py`: `BinaryTreeNode`, `GameStateBinaryTree` (preorder, inorder, and postorder traversals), and `BacktrackingAIOpponent` (`easy`, `medium`, `hard`).
-- `ui.py`: `TicTacToeUI` Pygame rendering, turn/score status, and interactive controls.
-- `main.py`: Application entry point and event loop.
-- `tests.py`: Automated unit test suite using `unittest`.
-- `requirements.txt`: Python package dependencies.
-- `.gitignore`: Ignored virtual environments, bytecode caches, and build artifacts.
+Decoupled Python implementation of a $3 \times 3$ Tic-Tac-Toe game where Circle (`O`) moves first by default. The opponent engine builds a First-Child/Next-Sibling binary game tree (`BinaryTreeNode`, `GameStateBinaryTree`) supporting preorder, inorder, and postorder traversals, and selects moves via minimax search with chronological backtracking, in-place $\Theta(1)$ state rollback, and alpha-beta pruning.
 
-## Setup and Execution
+## Repository Structure
 
-Requires Python 3.9+ and `pygame` (standard library modules only beyond `pygame`).
+- `main.py`: Entry point, Pygame event loop, and AI turn scheduler.
+- `game.py`: `TicTacToeGame` board state ADT, move validation, win/draw detection, score tracking, and reversible `make_move` / `undo_move` operations.
+- `opponent.py`: First-Child/Next-Sibling binary tree ADT and `BacktrackingAIOpponent` (`easy`, `medium`, `hard`).
+- `ui.py`: Cross-platform Pygame graphical interface (`TicTacToeUI`).
+- `tests.py`: Automated `unittest` suite covering board rules, bounds, draws, score rollback, tree traversals, and AI tactics.
+- `docs/`: IEEE conference paper source (`main.tex`) and compiled PDF.
+- `requirements.txt`, `.gitignore`, `LICENSE`: Environment and repository configuration files.
 
-1. Create and activate a virtual environment:
-   ```bash
+## Installation and Execution
+
+Requires Python 3.9+ and `pygame`.
+
+1. Create and activate the virtual environment (Windows CMD):
+   ```cmd
    python -m venv venv
-   venv\Scripts\activate
+   venv\Scripts\activate.bat
