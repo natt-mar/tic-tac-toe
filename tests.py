@@ -1,7 +1,7 @@
 """
 Team Number: 01
 Game Name: Tic-Tac-Toe
-Student Name: Andres Felipe Calderon
+Student Name:Natalie Mariño Figueroa
 Module: tests.py
 """
 

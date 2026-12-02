@@ -1,3 +1,10 @@
+"""
+Team Number: 01
+Game Name: Tic-Tac-Toe
+Student Name: Natalie Mariño Figueroa
+Module: main.py
+"""
+
 from __future__ import annotations
 import sys
 from typing import Optional
