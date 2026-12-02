@@ -1,19 +1,14 @@
-"""Módulo de Árbol Binario de Estados y Búsqueda con Backtracking."""
-
 from __future__ import annotations
 import random
 import time
 from typing import List, Optional, Tuple, Union
 
-from game import TicTacToeGame, EMPTY, PLAYER_X, PLAYER_O
+from game import TicTacToeGame, EMPTY, PLAYER_X, PLAYER_O, WINNING_COMBINATIONS
 
 
 class BinaryTreeNode:
-    """Nodo de árbol binario bajo esquema Primer Hijo (left) / Siguiente Hermano (right)."""
-
     def __init__(
         self,
-        board: Optional[List[List[str]]] = None,
         move: Optional[Tuple[int, int]] = None,
         score: Optional[int] = None,
         depth: int = 0,
@@ -21,11 +16,6 @@ class BinaryTreeNode:
         left: Optional[BinaryTreeNode] = None,
         right: Optional[BinaryTreeNode] = None,
     ) -> None:
-        self.board: List[List[str]] = (
-            [row[:] for row in board]
-            if board is not None
-            else [[EMPTY for _ in range(3)] for _ in range(3)]
-        )
         self.move: Optional[Tuple[int, int]] = move
         self.score: Optional[int] = score
         self.depth: int = depth
@@ -47,8 +37,6 @@ class BinaryTreeNode:
 
 
 class GameStateBinaryTree:
-    """TAD Árbol Binario para representar el espacio de estados explorado."""
-
     def __init__(self, root: Optional[BinaryTreeNode] = None) -> None:
         self.root: Optional[BinaryTreeNode] = root
         self.node_count: int = 1 if root is not None else 0
@@ -134,8 +122,6 @@ class GameStateBinaryTree:
 
 
 class BacktrackingAIOpponent:
-    """Agente de decisión basado en Árbol Binario y Minimax con Backtracking."""
-
     DIFFICULTY_LEVELS: Tuple[str, ...] = ("easy", "medium", "hard")
 
     def __init__(
@@ -145,7 +131,7 @@ class BacktrackingAIOpponent:
         max_depth: Optional[int] = None,
         ai_symbol: Optional[str] = None,
         human_symbol: Optional[str] = None,
-        difficulty: str = "medium",
+        difficulty: str = "hard",
     ) -> None:
         resolved_ai = ai_symbol if ai_symbol is not None else ai_player
         resolved_human = (
@@ -163,7 +149,7 @@ class BacktrackingAIOpponent:
         self.difficulty: str = (
             difficulty.lower()
             if difficulty.lower() in self.DIFFICULTY_LEVELS
-            else "medium"
+            else "hard"
         )
         self.max_depth: int = self._resolve_depth()
 
@@ -266,7 +252,6 @@ class BacktrackingAIOpponent:
     def choose_best_move(
         self, game_or_board: Union[TicTacToeGame, List[List[str]]]
     ) -> Optional[Tuple[int, int]]:
-        """Construye el árbol binario de estados y selecciona una jugada."""
         start_time = time.perf_counter()
 
         if isinstance(game_or_board, list):
@@ -287,7 +272,7 @@ class BacktrackingAIOpponent:
             return None
 
         root_node = BinaryTreeNode(
-            board=working_game.board,
+            move=None,
             depth=0,
             player=self._ai_symbol,
         )
@@ -296,7 +281,7 @@ class BacktrackingAIOpponent:
         self.max_depth_reached = 0
         self.backtracks = 0
 
-        use_pruning = self.max_depth >= 8 and len(available_moves) >= 8
+        use_pruning = self.max_depth >= 2
         alpha: int = -1000
         beta: int = 1000
 
@@ -305,7 +290,6 @@ class BacktrackingAIOpponent:
         for row, col in available_moves:
             working_game.make_move(row, col, self._ai_symbol)
             child_node = BinaryTreeNode(
-                board=working_game.board,
                 move=(row, col),
                 depth=1,
                 player=self._ai_symbol,
@@ -376,6 +360,26 @@ class BacktrackingAIOpponent:
             return 0
         return None
 
+    def _evaluate_heuristic(self, game: TicTacToeGame) -> int:
+        board = game.board
+        score = 0
+        if board[1][1] == self._ai_symbol:
+            score += 1
+        elif board[1][1] == self._human_symbol:
+            score -= 1
+
+        for line in WINNING_COMBINATIONS:
+            cells = [board[r][c] for r, c in line]
+            ai_count = cells.count(self._ai_symbol)
+            human_count = cells.count(self._human_symbol)
+            empty_count = cells.count(EMPTY)
+            if ai_count == 2 and empty_count == 1:
+                score += 2
+            elif human_count == 2 and empty_count == 1:
+                score -= 2
+
+        return max(-4, min(4, score))
+
     def _minimax(
         self,
         game: TicTacToeGame,
@@ -384,14 +388,16 @@ class BacktrackingAIOpponent:
         parent_node: BinaryTreeNode,
         alpha: int = -1000,
         beta: int = 1000,
-        use_pruning: bool = False,
+        use_pruning: bool = True,
     ) -> int:
         if depth > self.max_depth_reached:
             self.max_depth_reached = depth
 
         terminal_score = self._evaluate_terminal(game, depth)
-        if terminal_score is not None or depth >= self.max_depth:
-            return terminal_score if terminal_score is not None else 0
+        if terminal_score is not None:
+            return terminal_score
+        if depth >= self.max_depth:
+            return self._evaluate_heuristic(game)
 
         available_moves = game.get_available_moves()
         active_symbol = self._ai_symbol if is_maximizing else self._human_symbol
@@ -401,7 +407,6 @@ class BacktrackingAIOpponent:
             for row, col in available_moves:
                 game.make_move(row, col, active_symbol)
                 child = BinaryTreeNode(
-                    board=game.board,
                     move=(row, col),
                     depth=depth + 1,
                     player=active_symbol,
@@ -428,7 +433,6 @@ class BacktrackingAIOpponent:
         for row, col in available_moves:
             game.make_move(row, col, active_symbol)
             child = BinaryTreeNode(
-                board=game.board,
                 move=(row, col),
                 depth=depth + 1,
                 player=active_symbol,

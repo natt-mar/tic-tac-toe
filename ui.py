@@ -1,16 +1,29 @@
-"""Módulo de interfaz gráfica en Pygame para el proyecto Tic-Tac-Toe."""
-
 from __future__ import annotations
-from typing import Optional, Tuple
+from typing import Optional, Sequence, Tuple
 import pygame
 
 from game import TicTacToeGame, PLAYER_X, PLAYER_O, Position
 from opponent import BacktrackingAIOpponent
 
 
-class TicTacToeUI:
-    """Renderiza el tablero, marcador, estado de partida y controles."""
+def _load_font(
+    size: int,
+    bold: bool = False,
+    candidates: Sequence[str] = (
+        "segoeui",
+        "arial",
+        "helvetica",
+        "dejavusans",
+        "liberation sans",
+    ),
+) -> pygame.font.Font:
+    matched = pygame.font.match_font(list(candidates), bold=bold)
+    if matched is not None:
+        return pygame.font.Font(matched, size)
+    return pygame.font.SysFont(None, size, bold=bold)
 
+
+class TicTacToeUI:
     WIDTH: int = 520
     HEIGHT: int = 660
 
@@ -37,10 +50,10 @@ class TicTacToeUI:
         )
         self.clock: pygame.time.Clock = pygame.time.Clock()
 
-        self.font_title = pygame.font.SysFont("segoeui", 32, bold=True)
-        self.font_score = pygame.font.SysFont("segoeui", 19, bold=True)
-        self.font_status = pygame.font.SysFont("segoeui", 24, bold=True)
-        self.font_button = pygame.font.SysFont("segoeui", 15, bold=True)
+        self.font_title = _load_font(32, bold=True)
+        self.font_score = _load_font(19, bold=True)
+        self.font_status = _load_font(24, bold=True)
+        self.font_button = _load_font(15, bold=True)
 
         self.score_rect = pygame.Rect(55, 76, self.WIDTH - 110, 48)
         self.board_size: int = 360
@@ -76,7 +89,7 @@ class TicTacToeUI:
         mouse_pos = pygame.mouse.get_pos()
 
         difficulty_label = (
-            opponent.difficulty.capitalize() if opponent is not None else "Medium"
+            opponent.difficulty.capitalize() if opponent is not None else "Hard"
         )
 
         self._draw_header(game)

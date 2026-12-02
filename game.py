@@ -1,5 +1,3 @@
-"""Módulo de lógica central y TAD del tablero para el juego Tic-Tac-Toe."""
-
 from __future__ import annotations
 from typing import Dict, List, Optional, Tuple, Union
 
@@ -23,8 +21,6 @@ WINNING_COMBINATIONS: Tuple[Tuple[Position, ...], ...] = (
 
 
 class ScoreBoard(dict):
-    """Estructura de almacenamiento de puntajes acumulados por sesión."""
-
     def __missing__(self, key: str) -> int:
         if isinstance(key, str) and key.strip().lower() in (
             "",
@@ -40,8 +36,6 @@ class ScoreBoard(dict):
 
 
 class TicTacToeGame:
-    """TAD que gestiona las reglas, turnos y estado de una partida 3x3."""
-
     def __init__(
         self,
         starting_player: Optional[str] = None,
@@ -54,18 +48,14 @@ class TicTacToeGame:
             if ai_symbol is not None
             else (PLAYER_O if self.human_symbol == PLAYER_X else PLAYER_X)
         )
-        if starting_player is not None:
-            initial_turn = starting_player
-        elif human_symbol is not None:
-            initial_turn = human_symbol
-        else:
-            initial_turn = PLAYER_X
+        initial_turn = starting_player if starting_player is not None else PLAYER_O
 
         self.board: Board = [[EMPTY for _ in range(3)] for _ in range(3)]
         self.current_turn: str = initial_turn
         self.winner: Optional[str] = None
         self.winning_line: Optional[Tuple[Position, Position]] = None
         self.game_over: bool = False
+        self._last_score_key: Optional[str] = None
         self.scores: Dict[str, int] = ScoreBoard(
             {PLAYER_X: 0, PLAYER_O: 0, "Draws": 0}
         )
@@ -79,7 +69,6 @@ class TicTacToeGame:
         self.current_turn = value
 
     def reset(self, starting_player: Optional[str] = None) -> None:
-        """Reinicia el tablero y establece el turno inicial en O por defecto."""
         self.board = [[EMPTY for _ in range(3)] for _ in range(3)]
         self.current_turn = (
             starting_player if starting_player is not None else PLAYER_O
@@ -87,17 +76,17 @@ class TicTacToeGame:
         self.winner = None
         self.winning_line = None
         self.game_over = False
+        self._last_score_key = None
 
     reset_board = reset
     new_game = reset
     clear_board = reset
 
     def reset_scores(self) -> None:
-        """Reinicia el marcador acumulado de victorias y empates."""
         self.scores = ScoreBoard({PLAYER_X: 0, PLAYER_O: 0, "Draws": 0})
+        self._last_score_key = None
 
     def switch_sides(self, starting_player: str = PLAYER_O) -> None:
-        """Intercambia los símbolos entre jugadores e inicia nueva ronda."""
         self.human_symbol, self.ai_symbol = self.ai_symbol, self.human_symbol
         self.reset(starting_player=starting_player)
 
@@ -110,7 +99,6 @@ class TicTacToeGame:
         col_or_row: int,
         col: Optional[int] = None,
     ) -> bool:
-        """Verifica si la coordenada pertenece al rango [0,2]x[0,2] y está vacía."""
         if isinstance(row_or_board, list):
             target_board = row_or_board
             r, c = col_or_row, (col if col is not None else -1)
@@ -125,20 +113,22 @@ class TicTacToeGame:
         return target_board[r][c] == EMPTY
 
     def make_move(self, row: int, col: int, player: Optional[str] = None) -> bool:
-        """Ejecuta una jugada válida y actualiza condiciones terminales y turno."""
         if not self.is_valid_move(row, col):
             return False
 
         active_player = player if player is not None else self.current_turn
         self.board[row][col] = active_player
+        self._last_score_key = None
 
         self.winner = self.check_winner()
         if self.winner is not None:
             self.game_over = True
             self.scores[self.winner] = self.scores.get(self.winner, 0) + 1
+            self._last_score_key = self.winner
         elif self.is_board_full():
             self.game_over = True
             self.scores["Draws"] = self.scores.get("Draws", 0) + 1
+            self._last_score_key = "Draws"
         else:
             self.current_turn = (
                 PLAYER_O if active_player == PLAYER_X else PLAYER_X
@@ -146,10 +136,13 @@ class TicTacToeGame:
         return True
 
     def undo_move(self, row: int, col: int) -> None:
-        """Revierte una jugada en (row, col) durante el retroceso (backtracking)."""
         if 0 <= row < 3 and 0 <= col < 3:
             previous_piece = self.board[row][col]
             self.board[row][col] = EMPTY
+            if self._last_score_key is not None:
+                current_val = self.scores.get(self._last_score_key, 0)
+                self.scores[self._last_score_key] = max(0, current_val - 1)
+                self._last_score_key = None
             self.winner = None
             self.winning_line = None
             self.game_over = False
@@ -159,7 +152,6 @@ class TicTacToeGame:
     def get_available_moves(
         self, board: Optional[Board] = None
     ) -> List[Position]:
-        """Retorna las coordenadas (fila, columna) disponibles en el tablero."""
         target_board = board if board is not None else self.board
         return [
             (r, c)
@@ -174,7 +166,6 @@ class TicTacToeGame:
         Optional[str],
         Tuple[Optional[str], Optional[Tuple[Position, Position]]],
     ]:
-        """Evalúa las 8 líneas ganadoras y determina si existe un vencedor."""
         target_board = board if board is not None else self.board
         for line in WINNING_COMBINATIONS:
             (r1, c1), (r2, c2), (r3, c3) = line
@@ -195,26 +186,22 @@ class TicTacToeGame:
         return None
 
     def is_board_full(self, board: Optional[Board] = None) -> bool:
-        """Determina si las 9 celdas del tablero están ocupadas."""
         target_board = board if board is not None else self.board
         return all(cell != EMPTY for row in target_board for cell in row)
 
     def is_draw(self, board: Optional[Board] = None) -> bool:
-        """Determina si la partida finalizó en empate."""
         if board is not None:
             winner, _ = self.check_winner(board)
             return winner is None and self.is_board_full(board)
         return self.check_winner() is None and self.is_board_full()
 
     def is_game_over(self, board: Optional[Board] = None) -> bool:
-        """Determina si el estado actual corresponde a un nodo terminal."""
         if board is not None:
             winner, _ = self.check_winner(board)
             return winner is not None or self.is_board_full(board)
         return self.check_winner() is not None or self.is_board_full()
 
     def clone(self) -> TicTacToeGame:
-        """Genera una copia profunda e independiente del estado del juego."""
         copy_game = TicTacToeGame(
             starting_player=self.current_turn,
             human_symbol=self.human_symbol,
@@ -225,5 +212,6 @@ class TicTacToeGame:
         copy_game.winner = self.winner
         copy_game.winning_line = self.winning_line
         copy_game.game_over = self.game_over
+        copy_game._last_score_key = self._last_score_key
         copy_game.scores = ScoreBoard(self.scores)
         return copy_game

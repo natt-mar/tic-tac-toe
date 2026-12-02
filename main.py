@@ -1,5 +1,3 @@
-"""Punto de entrada y bucle principal de eventos del proyecto Tic-Tac-Toe."""
-
 from __future__ import annotations
 import sys
 from typing import Optional
@@ -9,7 +7,7 @@ from game import TicTacToeGame, PLAYER_X, PLAYER_O
 from opponent import BacktrackingAIOpponent
 from ui import TicTacToeUI
 
-RESPONSE_DELAY_MS: int = 1000
+RESPONSE_DELAY_MS: int = 250
 
 
 def main() -> None:
@@ -21,7 +19,7 @@ def main() -> None:
     opponent = BacktrackingAIOpponent(
         ai_symbol=game.ai_symbol,
         human_symbol=game.human_symbol,
-        difficulty="medium",
+        difficulty="hard",
     )
     ui = TicTacToeUI()
 
