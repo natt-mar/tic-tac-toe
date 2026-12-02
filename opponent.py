@@ -1,10 +1,10 @@
-
 """
 Team Number: 01
 Game Name: Tic-Tac-Toe
 Student Name: Natalie Mariño Figueroa
 Module: opponent.py
 """
+
 from __future__ import annotations
 import random
 import time
@@ -322,7 +322,7 @@ class BacktrackingAIOpponent:
             self.backtracks += 1
 
             if use_pruning:
-                alpha = max(alpha, score)
+                alpha = max(alpha, score - 1)
 
         evaluated_moves.sort(key=lambda item: item[0], reverse=True)
         best_score, best_move = self._select_move_by_difficulty(evaluated_moves)
